@@ -1,22 +1,31 @@
+import type { CSSProperties } from 'react';
 import type { ProjectVisualKind } from '../data/portfolioData';
 import gamanchisImg from '../assets/images/projects/gamanchis.webp';
+import gamanchis2Img from '../assets/images/projects/gamanchis-2.webp';
+import gamanchis3Img from '../assets/images/projects/gamanchis-3.webp';
 import kasetooImg from '../assets/images/projects/kasetoo.webp';
+import kasetoo2Img from '../assets/images/projects/kasetoo-2.webp';
+import kasetoo3Img from '../assets/images/projects/kasetoo-3.webp';
 import policyHubImg from '../assets/images/projects/policy-hub.webp';
+import policyHub2Img from '../assets/images/projects/policy-hub-2.webp';
+import policyHub3Img from '../assets/images/projects/policy-hub-3.webp';
 import madhukunjImg from '../assets/images/projects/madhukunj.webp';
+import madhukunj2Img from '../assets/images/projects/madhukunj-2.webp';
+import madhukunj3Img from '../assets/images/projects/madhukunj-3.webp';
 import bIrisImg from '../assets/images/projects/b-iris.webp';
 import ypomoniImg from '../assets/images/projects/ypomoni.webp';
 import pocketLbImg from '../assets/images/projects/pocket-lb.webp';
 import dranzerImg from '../assets/images/projects/dranzer.webp';
 
-const PROJECT_IMAGES: Partial<Record<ProjectVisualKind, string>> = {
-  gamanchis: gamanchisImg,
-  kasetoo: kasetooImg,
-  'policy-hub': policyHubImg,
-  madhukunj: madhukunjImg,
-  'b-iris': bIrisImg,
-  ypomoni: ypomoniImg,
-  'pocket-lb': pocketLbImg,
-  dranzer: dranzerImg,
+const PROJECT_IMAGES: Partial<Record<ProjectVisualKind, string[]>> = {
+  gamanchis: [gamanchisImg, gamanchis2Img, gamanchis3Img],
+  kasetoo: [kasetooImg, kasetoo2Img, kasetoo3Img],
+  'policy-hub': [policyHubImg, policyHub2Img, policyHub3Img],
+  madhukunj: [madhukunjImg, madhukunj2Img, madhukunj3Img],
+  'b-iris': [bIrisImg],
+  ypomoni: [ypomoniImg],
+  'pocket-lb': [pocketLbImg],
+  dranzer: [dranzerImg],
 };
 
 interface ProjectCardVisualProps {
@@ -31,16 +40,42 @@ interface ProjectCardVisualProps {
  * vector schematics instead of unrelated stock photography.
  */
 export function ProjectCardVisual({ kind, title, compact = false }: ProjectCardVisualProps) {
-  const image = PROJECT_IMAGES[kind];
-  if (image) {
+  const images = PROJECT_IMAGES[kind];
+  if (images) {
+    if (images.length === 1) {
+      return (
+        <img
+          src={images[0]}
+          alt={`${title} screenshot`}
+          className="w-full h-full object-cover object-top"
+          loading="lazy"
+          decoding="async"
+        />
+      );
+    }
+    const n = images.length;
     return (
-      <img
-        src={image}
-        alt={`${title} screenshot`}
-        className="w-full h-full object-cover object-top"
-        loading="lazy"
-        decoding="async"
-      />
+      <div className="w-full h-full overflow-hidden" aria-label={`${title} screenshots`}>
+        <div
+          className="project-scroll-track flex flex-col w-full"
+          style={{
+            height: `${n * 100}%`,
+            '--scroll-end': `-${((n - 1) / n) * 100}%`,
+            '--scroll-duration': `${(n - 1) * 2}s`,
+          } as CSSProperties}
+        >
+          {images.map((src, i) => (
+            <img
+              key={src}
+              src={src}
+              alt={`${title} screenshot ${i + 1}`}
+              className="w-full flex-1 min-h-0 object-cover object-top"
+              loading="lazy"
+              decoding="async"
+            />
+          ))}
+        </div>
+      </div>
     );
   }
 

@@ -60,7 +60,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
         </div>
 
         <div className="p-6 sm:p-8 space-y-6">
-          <div className="overflow-hidden rounded-xl border border-[#dfddd5] aspect-[16/9]">
+          <div className="group overflow-hidden rounded-xl border border-[#dfddd5] aspect-[16/9]">
             <ProjectCardVisual kind={project.visual} title={project.title} />
           </div>
 

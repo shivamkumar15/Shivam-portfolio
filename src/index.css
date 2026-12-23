@@ -511,3 +511,19 @@
     transition: none !important;
   }
 }
+
+.project-scroll-track {
+  transition: transform var(--scroll-duration, 3s) cubic-bezier(0.45, 0, 0.55, 1);
+  will-change: transform;
+}
+
+.group:hover .project-scroll-track,
+.group:focus-visible .project-scroll-track {
+  transform: translateY(var(--scroll-end, 0));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-scroll-track {
+    transition: none;
+  }
+}
