@@ -113,10 +113,6 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                 <p className="text-xs text-[#6f6c64]">Stack</p>
                 <p className="text-sm font-medium mt-0.5">{project.stack}</p>
               </div>
-              <div>
-                <p className="text-xs text-[#6f6c64]">Year</p>
-                <p className="text-sm font-medium font-mono-meta tabular-nums mt-0.5">{project.year}</p>
-              </div>
             </div>
           </div>
 
