@@ -119,6 +119,7 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     stack: 'React 19 · TypeScript · Three.js · Motion · Tailwind CSS 4',
     visual: 'kasetoo',
     featured: true,
+    liveUrl: 'https://shivamkumar15.github.io/kasetoo-clothing/',
     repoUrl: 'https://github.com/shivamkumar15/kasetoo-clothing',
     summary:
       'Interactive 3D apparel flagship storefront (K2C / PERLÉ & Offcut) featuring evening wear, streetwear, and activewear on navigable clothing rails with smooth Motion transitions.',
@@ -160,6 +161,7 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     stack: 'React 19 · TypeScript · Three.js · Motion · Tailwind CSS 4',
     visual: 'madhukunj',
     featured: true,
+    liveUrl: 'https://shivamkumar15.github.io/madhukunj/',
     repoUrl: 'https://github.com/shivamkumar15/madhukunj',
     summary:
       'Interactive 3D gallery storefront for Madhukunj showcasing 100+ incense sticks, dhoop, and gift combos from Shri Balaji Incense Industries.',
