@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rip Stack</title>
+<meta name="claude:search" content="Rip Stack is a tearable web page. Drag with a mouse or fingers to rip cloth-like sheets and reveal the next one underneath. Bold full-screen posters with a button you can tap or tear off. A cloth physics toy.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1d3fbf;--ink:#fff8ea;--chip:#1b1430;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#132a85}}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:500 16px "Bricolage Grotesque",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+button{position:fixed;right:16px;bottom:0;margin-bottom:calc(16px + env(safe-area-inset-bottom,0px));border:0;border-radius:99px;padding:12px 20px;background:var(--chip);color:var(--ink);font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Tearable page. Drag to rip it."></canvas>
+<button id="mend">Mend it</button>
+<script>
+const cv=document.getElementById('c'),gl=cv.getContext('webgl');
+const SHEETS=[
+ {bg:'#ff4f32',fg:'#fff8ea',title:['Pull me','apart'],sub:'Grab anywhere and drag hard.'},
+ {bg:'#ffc928',fg:'#1b1430',title:['There’s','more under'],sub:'On a phone, use two fingers.'},
+ {bg:'#0d7c66',fg:'#d9ffe9',title:['Keep','ripping'],sub:'Flick a chunk loose and let it drop.'},
+ {bg:'#f3a6d8',fg:'#3b0b4d',title:['Round we','go again'],sub:'The stack never runs out.'}];
+let W,H,dpr,top_,below,btn,n=0,windy=false,falling=0,t=0;
+const grabs=new Map();
+
+function paint(w,h,draw){
+  const c=document.createElement('canvas');c.width=w*dpr;c.height=h*dpr;
+  const g=c.getContext('2d');g.scale(dpr,dpr);draw(g,w,h);
+  const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+  for(const [k,v] of [['WRAP_S','CLAMP_TO_EDGE'],['WRAP_T','CLAMP_TO_EDGE'],['MIN_FILTER','LINEAR']])gl.texParameteri(gl.TEXTURE_2D,gl['TEXTURE_'+k],gl[v]);
+  return tx;
+}
+const font=(wt,s)=>`${wt} ${s}px "Bricolage Grotesque",system-ui,sans-serif`;
+
+function cloth(x0,y0,w,h,cell,pinned,draw){
+  const cols=Math.ceil(w/cell),rows=Math.ceil(h/cell),C=cols+1,N=C*(rows+1);
+  const o={C,N,cell,tex:paint(w,h,draw),p:new Float32Array(N*2),q:new Float32Array(N*2),r:new Float32Array(N*2),uv:new Float32Array(N*2),s:new Float32Array(N),
+    pin:new Uint8Array(N),free:new Uint8Array(N),held:new Uint8Array(N),links:[],tris:[],broken:0,dirty:false,loose:0};
+  const L=(a,b)=>o.links.push({a,b,l:Math.hypot(o.r[a*2]-o.r[b*2],o.r[a*2+1]-o.r[b*2+1]),ok:true,m:1.8+Math.random()*.7})-1;
+  for(let j=0,i=0;j<=rows;j++)for(let k=0;k<=cols;k++,i++){
+    o.r[i*2]=x0+w*k/cols;o.r[i*2+1]=y0+h*j/rows;o.uv[i*2]=k/cols;o.uv[i*2+1]=j/rows;
+    o.pin[i]=pinned(k,j,cols,rows)?1:0;
+  }
+  o.p.set(o.r);o.q.set(o.r);
+  const hz=[],vt=[];
+  for(let j=0;j<=rows;j++)for(let k=0;k<=cols;k++){
+    const i=j*C+k;
+    if(k<cols)hz[i]=L(i,i+1);
+    if(j<rows)vt[i]=L(i,i+C);
+  }
+  for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){
+    const a=j*C+k,b=a+1,c=a+C,d=c+1;
+    o.tris.push([a,b,c,hz[a],vt[a]],[b,d,c,hz[c],vt[b]]);
+  }
+  return o;
+}
+
+// Anything no longer connected to a pin gets gravity
+function findLoose(o){
+  const near=Array.from({length:o.N},()=>[]);
+  for(const l of o.links)if(l.ok){near[l.a].push(l.b);near[l.b].push(l.a)}
+  o.free.fill(1);const st=[];
+  o.pin.forEach((v,i)=>{if(v){o.free[i]=0;st.push(i)}});
+  while(st.length)for(const m of near[st.pop()])if(o.free[m]){o.free[m]=0;st.push(m)}
+  o.loose=o.free.reduce((a,b)=>a+b,0)/o.N;o.dirty=false;
+}
+
+function step(o){
+  const {p,q,r,pin,free,held,s}=o;
+  for(let i=0;i<o.N;i++){
+    if(held[i]||(pin[i]&&!falling))continue;
+    const x=i*2,y=x+1,vx=(p[x]-q[x])*.96,vy=(p[y]-q[y])*.96;
+    q[x]=p[x];q[y]=p[y];p[x]+=vx;p[y]+=vy;
+    if(windy)p[x]+=Math.sin(t*.04+r[y]*.015)*.25;
+    if(free[i])p[y]+=.7;else{p[x]+=(r[x]-p[x])*.006;p[y]+=(r[y]-p[y])*.006}
+  }
+  for(const g of grabs.values())if(g.o===o){g.cx+=Math.max(-9,Math.min(9,g.x-g.cx));g.cy+=Math.max(-9,Math.min(9,g.y-g.cy));for(const [i,dx,dy] of g.pts){p[i*2]=q[i*2]=g.cx+dx;p[i*2+1]=q[i*2+1]=g.cy+dy}}
+  s.fill(0);
+  for(let it=0;it<5;it++)for(const l of o.links){
+    if(!l.ok)continue;
+    const a=l.a*2,b=l.b*2,dx=p[b]-p[a],dy=p[b+1]-p[a+1],d=Math.hypot(dx,dy)||.001;
+    if(!it){
+      const e=d/l.l;
+      if(e>l.m&&!(held[l.a]&&held[l.b])){l.ok=false;o.broken++;o.dirty=true;continue}
+      s[l.a]=Math.max(s[l.a],e-1);s[l.b]=Math.max(s[l.b],e-1);
+    }
+    const wa=held[l.a]||(pin[l.a]&&!falling)?0:1,wb=held[l.b]||(pin[l.b]&&!falling)?0:1;
+    if(!wa&&!wb)continue;
+    const f=(d-l.l)/d/(wa+wb);
+    p[a]+=dx*f*wa;p[a+1]+=dy*f*wa;p[b]-=dx*f*wb;p[b+1]-=dy*f*wb;
+  }
+  if(o.dirty)findLoose(o);
+}
+
+const prog=gl.createProgram();
+for(const [type,src] of [[gl.VERTEX_SHADER,'attribute vec2 p,uv;attribute float s;uniform vec2 res,off;varying vec2 v;varying float k;void main(){v=uv;k=1.-min(s*.35,.4);gl_Position=vec4((p+off)/res*vec2(2,-2)+vec2(-1,1),0,1);}'],
+  [gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D tx;uniform float sh;varying vec2 v;varying float k;void main(){vec4 c=texture2D(tx,v);gl_FragColor=sh>0.?vec4(0,0,0,.25*c.a):vec4(c.rgb*k,c.a);}']]){
+  const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);gl.attachShader(prog,s);
+}
+gl.linkProgram(prog);gl.useProgram(prog);
+const U=k=>gl.getUniformLocation(prog,k),buf={};
+for(const [k,size] of [['p',2],['uv',2],['s',1]])buf[k]={b:gl.createBuffer(),loc:gl.getAttribLocation(prog,k),size};
+const ib=gl.createBuffer();
+gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+
+function render(o){
+  for(const k in buf){const a=buf[k];gl.bindBuffer(gl.ARRAY_BUFFER,a.b);gl.bufferData(gl.ARRAY_BUFFER,o[k],gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(a.loc);gl.vertexAttribPointer(a.loc,a.size,gl.FLOAT,false,0,0)}
+  const idx=[];
+  for(const [a,b,c,e,f] of o.tris)if(o.links[e].ok&&o.links[f].ok)idx.push(a,b,c);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.DYNAMIC_DRAW);
+  gl.bindTexture(gl.TEXTURE_2D,o.tex);
+  for(const sh of [1,0]){gl.uniform1f(U('sh'),sh);gl.uniform2f(U('off'),sh*6,sh*10);gl.drawElements(gl.TRIANGLES,idx.length,gl.UNSIGNED_SHORT,0)}
+}
+
+function sheet(i){
+  const d=SHEETS[i%SHEETS.length];
+  return cloth(0,0,W,H,Math.max(13,Math.sqrt(W*H/1800)),(k,j,c,r)=>!k||!j||k===c||j===r,(g,w,h)=>{
+    g.fillStyle=d.bg;g.fillRect(0,0,w,h);
+    g.fillStyle=d.fg;g.textAlign='center';g.textBaseline='middle';
+    g.font=font(800,100);
+    const size=Math.min(w*.9*100/Math.max(...d.title.map(s=>g.measureText(s).width)),h*.2);
+    g.font=font(800,size);
+    d.title.forEach((s,j)=>g.fillText(s,w/2,h*.38+(j-.5)*size*.95));
+    g.font=font(500,Math.min(22,w*.05));g.fillText(d.sub,w/2,h*.38+size*1.35);
+  });
+}
+function button(){
+  const w=220,h=64;
+  return cloth((W-w)/2,H*.72,w,h,9,(k,j,c)=>!k||k===c,g=>{
+    g.fillStyle='#1b1430';g.beginPath();g.moveTo(32,0);g.arc(w-32,32,32,-Math.PI/2,Math.PI/2);g.arc(32,32,32,Math.PI/2,Math.PI*1.5);g.fill();
+    g.fillStyle='#fff8ea';g.font=font(800,21);g.textAlign='center';g.textBaseline='middle';
+    g.fillText(windy?'Calm it down':'Make it windy',w/2,h/2+1);
+  });
+}
+const drop=o=>o&&gl.deleteTexture(o.tex);
+
+function reset(){
+  dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  cv.width=W*dpr;cv.height=H*dpr;gl.viewport(0,0,cv.width,cv.height);gl.uniform2f(U('res'),W,H);
+  [top_,below,btn].forEach(drop);grabs.clear();falling=0;
+  top_=sheet(n);below=sheet(n+1);btn=button();
+}
+
+function nearest(o,x,y){
+  const pts=[];const R=o.cell*2.3;
+  for(let i=0;i<o.N;i++){const dx=o.p[i*2]-x,dy=o.p[i*2+1]-y;if(Math.hypot(dx,dy)<R)pts.push([i,dx,dy])}
+  return pts;
+}
+cv.onpointerdown=e=>{
+  let o=btn,pts=nearest(btn,e.clientX,e.clientY);
+  if(!pts.length){o=top_;pts=nearest(top_,e.clientX,e.clientY)}
+  if(!pts.length)return;
+  cv.setPointerCapture(e.pointerId);
+  pts.forEach(([i])=>o.held[i]=1);
+  grabs.set(e.pointerId,{o,pts,x:e.clientX,y:e.clientY,cx:e.clientX,cy:e.clientY,sx:e.clientX,sy:e.clientY,at:e.timeStamp});
+};
+cv.onpointermove=e=>{const g=grabs.get(e.pointerId);if(g){g.x=e.clientX;g.y=e.clientY}};
+cv.onpointerup=cv.onpointercancel=e=>{
+  const g=grabs.get(e.pointerId);if(!g)return;
+  grabs.delete(e.pointerId);g.pts.forEach(([i])=>g.o.held[i]=0);
+  if(e.type==='pointerup'&&e.timeStamp-g.at<300&&Math.hypot(g.x-g.sx,g.y-g.sy)<8){
+    if(g.o===btn&&btn.loose<.3){windy=!windy;drop(btn);btn=button()}
+    else for(const [i] of g.pts)g.o.q[i*2+1]-=7;
+  }
+};
+
+let last=0,acc=0;
+function frame(now){
+  acc+=Math.min(now-last,50);last=now;
+  while(acc>=16.6){
+    acc-=16.6;t++;
+    if(!falling&&(top_.loose>.3||top_.broken>top_.links.length*.05)){falling=1;top_.free.fill(1);top_.dirty=false;grabs.clear();top_.held.fill(0);btn.held.fill(0)}
+    step(top_);
+    const f=falling;falling=0;step(btn);falling=f;
+    if(falling&&++falling>110){drop(top_);top_=below;below=sheet(++n+1);drop(btn);btn=button();grabs.clear();falling=0}
+  }
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  render(below);render(top_);render(btn);
+  requestAnimationFrame(frame);
+}
+document.getElementById('mend').onclick=()=>{n=0;windy=false;reset()};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(innerWidth!==W||Math.abs(innerHeight-H)>120)reset()},200)});
+Promise.race([Promise.all([document.fonts.load(font(800,40)),document.fonts.load(font(500,20))]),new Promise(r=>setTimeout(r,1500))])
+  .catch(()=>{}).then(()=>{reset();requestAnimationFrame(t=>{last=t;frame(t)})});
+</script>
+</body>
+</html>
