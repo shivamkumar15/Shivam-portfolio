@@ -66,9 +66,9 @@ export interface CertificationItem {
 export const PROFILE = {
   name: 'Shivam Kumar',
   shortName: 'Shivam',
-  headline: 'Building fast products from storefront to kernel',
-  roleLine: 'CTO at Gamanchis · Patna, Bihar, India',
-  lead: 'Computer Engineering student and full-stack builder who owns products end to end—from custom React + Cloudflare commerce stacks to native Rust input controllers and Linux tooling.',
+  headline: 'I ship production software, from storefront to kernel.',
+  roleLine: 'CTO at Gamanchis · Software engineer · Patna, India',
+  lead: "I'm Shivam Kumar, CTO at Gamanchis and a Computer Engineering student. I led the rebuild of our direct-to-consumer commerce platform off Shopify using React, TypeScript, and Cloudflare Workers—cutting page load times by 40%—and I build open-source tools in Rust and Python for Linux and the terminal. I'm looking for software engineering roles where I can own hard problems end to end.",
   email: 'shivamk4025@gmail.com',
   githubUrl: 'https://github.com/shivamkumar15',
   githubHandle: 'github.com/shivamkumar15',
