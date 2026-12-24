@@ -14,6 +14,7 @@ import madhukunj2Img from '../assets/images/projects/madhukunj-2.webp';
 import madhukunj3Img from '../assets/images/projects/madhukunj-3.webp';
 import bIrisImg from '../assets/images/projects/b-iris.webp';
 import ypomoniImg from '../assets/images/projects/ypomoni.webp';
+import chatappImg from '../assets/images/projects/chatapp.webp';
 import pocketLbImg from '../assets/images/projects/pocket-lb.webp';
 import dranzerImg from '../assets/images/projects/dranzer.webp';
 
@@ -24,6 +25,7 @@ const PROJECT_IMAGES: Partial<Record<ProjectVisualKind, string[]>> = {
   madhukunj: [madhukunjImg, madhukunj2Img, madhukunj3Img],
   'b-iris': [bIrisImg],
   ypomoni: [ypomoniImg],
+  chatapp: [chatappImg],
   'pocket-lb': [pocketLbImg],
   dranzer: [dranzerImg],
 };

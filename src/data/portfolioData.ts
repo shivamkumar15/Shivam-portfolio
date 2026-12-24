@@ -9,6 +9,7 @@ export type ProjectVisualKind =
   | 'pocket-lb'
   | 'air-mouse'
   | 'ypomoni'
+  | 'chatapp'
   | 'dranzer';
 
 export interface PortfolioProject {
@@ -209,6 +210,25 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
       'Engineered with Next.js 16 App Router, Turbopack, React 19, and Tailwind CSS 4',
       'Pairs crisp product storytelling with interactive 3D visuals powered by Three.js',
       'Structured for high performance, fast hydration, and mobile-first emergency clarity',
+    ],
+  },
+  {
+    id: 'chatapp',
+    title: 'ChatApp',
+    subtitle: 'Real-time multi-user chat with social login',
+    category: 'Web & Product',
+    year: '2026',
+    role: 'Full-Stack Developer',
+    context: 'Real-Time Chat · ChatEngine',
+    stack: 'React · JavaScript · Firebase Auth · ChatEngine API',
+    visual: 'chatapp',
+    repoUrl: 'https://github.com/shivamkumar15/ChatApp',
+    summary:
+      'Real-time multi-user chat web app built with JavaScript, Firebase Auth, and the ChatEngine API—supporting Google and Facebook sign-in with instant messaging across clients.',
+    details: [
+      'Authenticates users through Firebase with Google and Facebook sign-in providers',
+      'Uses the ChatEngine API to handle real-time messaging, users, and chat rooms',
+      'Ships a responsive React UI built with HTML, CSS, and JavaScript',
     ],
   },
   {
