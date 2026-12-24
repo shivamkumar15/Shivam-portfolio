@@ -158,7 +158,7 @@ export function PortfolioView({ onRequestRestore }: PortfolioViewProps) {
                 ) : (
                   <img
                     src={HERO_IMAGE}
-                    alt="Sculptural layered paper relief echoing the tearable entrance of Shivam Kumar's portfolio"
+                    alt="Collage of Shivam Kumar's live projects: Gamanchis storefront, Kasetoo 3D showroom, B-Iris terminal player, and Dranzer desktop"
                     referrerPolicy="no-referrer"
                     onError={() => setHeroImgFailed(true)}
                     className="w-full h-full object-cover"

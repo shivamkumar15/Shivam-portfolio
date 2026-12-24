@@ -1,3 +1,5 @@
+import heroShowcaseImg from '../assets/images/hero_showcase.webp';
+
 export type ProjectCategory = 'All' | 'Web & Product' | 'Systems & AI' | 'Tools & Apps';
 
 export type ProjectVisualKind =
@@ -76,7 +78,7 @@ export const PROFILE = {
   location: 'Patna, Bihar, India',
 };
 
-export const HERO_IMAGE = `${import.meta.env.BASE_URL}src/assets/images/hero_paper_sculpture_1798032176917.jpg`;
+export const HERO_IMAGE = heroShowcaseImg;
 
 export const PORTFOLIO_METRICS = [
   { value: '40%', label: 'Faster Gamanchis Load Times' },
