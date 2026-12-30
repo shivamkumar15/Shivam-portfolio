@@ -1,0 +1,6 @@
+{
+  "name": "Tearable Portfolio",
+  "description": "An interactive tearable paper portfolio with real-time Verlet cloth physics, folding shadows, and a curated showcase revealed beneath the sheet.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
